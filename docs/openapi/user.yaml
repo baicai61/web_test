@@ -1,0 +1,70 @@
+openapi: 3.0.3
+info:
+  title: 用户模块 API
+  version: 1.0.0
+
+paths:
+  /api/v1/auth/login:
+    post:
+      summary: 用户登录
+      tags: [用户认证]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string, example: demo }
+                password: { type: string, example: "123456" }
+      responses:
+        "200":
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+
+  /api/v1/auth/register:
+    post:
+      summary: 用户注册
+      tags: [用户认证]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+                phone: { type: string }
+      responses:
+        "200":
+          description: 注册成功
+
+  /api/v1/auth/me:
+    get:
+      summary: 当前用户信息
+      tags: [用户认证]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApiResponse:
+      type: object
+      properties:
+        code: { type: integer, example: 0 }
+        message: { type: string, example: ok }
+        data: { type: object }

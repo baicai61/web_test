@@ -1,0 +1,52 @@
+openapi: 3.0.3
+info:
+  title: 课程模块 API
+  version: 1.0.0
+
+paths:
+  /api/v1/courses:
+    get:
+      summary: 课程列表
+      tags: [课程]
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 10 }
+        - name: keyword
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: 课程分页列表
+
+  /api/v1/courses/{id}:
+    get:
+      summary: 课程详情
+      tags: [课程]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: 课程详情含章节目录
+
+  /api/v1/courses/{id}/play-url:
+    get:
+      summary: 获取播放地址
+      tags: [视频播放]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: type
+          in: query
+          schema: { type: string, enum: [trial, full], default: trial }
+      responses:
+        "200":
+          description: 带签名的试看/完整播放 URL

@@ -1,0 +1,91 @@
+openapi: 3.0.3
+info:
+  title: 订单模块 API
+  version: 1.0.0
+
+paths:
+  /api/v1/cart/items:
+    post:
+      summary: 加入购物车
+      tags: [交易]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courseId]
+              properties:
+                courseId: { type: integer }
+                quantity: { type: integer, default: 1 }
+      responses:
+        "200":
+          description: OK
+
+  /api/v1/pricing:
+    post:
+      summary: 结算算价
+      tags: [交易]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courseIds]
+              properties:
+                courseIds:
+                  type: array
+                  items: { type: integer }
+                couponId: { type: integer }
+      responses:
+        "200":
+          description: 算价结果
+
+  /api/v1/orders:
+    post:
+      summary: 创建订单
+      tags: [订单]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courseIds]
+              properties:
+                courseIds:
+                  type: array
+                  items: { type: integer }
+      responses:
+        "200":
+          description: 订单创建成功
+
+  /api/v1/orders/mock-pay:
+    post:
+      summary: Mock 支付
+      tags: [订单]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderNo]
+              properties:
+                orderNo: { type: string }
+      responses:
+        "200":
+          description: 支付成功，开通课程权限
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

@@ -1,0 +1,45 @@
+:root {
+  /* 墨韵金章 — 设计令牌 */
+  --color-ink: #0a0f1a;
+  --color-ink-soft: #141c2e;
+  --color-ink-muted: #1e2a42;
+  --color-gold: #c9a84c;
+  --color-gold-light: #e8d5a3;
+  --color-gold-dark: #9a7b2e;
+  --color-crimson: #c0392b;
+  --color-surface: #f7f8fb;
+  --color-surface-elevated: #ffffff;
+  --color-border: rgba(15, 23, 42, 0.08);
+  --color-border-strong: rgba(15, 23, 42, 0.14);
+  --color-text: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #94a3b8;
+
+  --font-display: 'Noto Serif SC', 'Songti SC', serif;
+  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 1px 3px rgba(10, 15, 26, 0.06);
+  --shadow-md: 0 8px 24px rgba(10, 15, 26, 0.08);
+  --shadow-lg: 0 20px 48px rgba(10, 15, 26, 0.12);
+  --shadow-gold: 0 8px 32px rgba(201, 168, 76, 0.25);
+
+  --header-height: 72px;
+  --content-max: 1280px;
+  --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Element Plus 主题覆盖 */
+  --el-color-primary: #0a0f1a;
+  --el-color-primary-light-3: #3d4a63;
+  --el-color-primary-light-5: #6b7789;
+  --el-color-primary-light-7: #99a3b0;
+  --el-color-primary-light-9: #e8eaed;
+  --el-color-primary-dark-2: #060912;
+  --el-border-radius-base: 10px;
+  --el-font-family: var(--font-body);
+}
