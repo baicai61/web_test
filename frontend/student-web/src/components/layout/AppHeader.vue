@@ -62,6 +62,7 @@ const navItems = [
   { path: '/', label: '首页' },
   { path: '/courses', label: '全部课程' },
   { path: '/practice', label: '智能刷题' },
+  { path: '/dashboard', label: '学习驾驶舱' },
   { path: '/my-courses', label: '我的学习' },
   { path: '/cart', label: '购物车' },
 ]

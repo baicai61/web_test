@@ -52,6 +52,38 @@
 
 
 
+      <div v-if="practiceUnlocked && userStore.token" class="smart-panel">
+
+        <div class="smart-header">
+
+          <h3>AI 智能推题</h3>
+
+          <span v-if="recommendReason" class="smart-reason">{{ recommendReason }}</span>
+
+          <p class="smart-note">跨模块个性化 {{ recommendCount }} 题，与本模块「开始练习」不同</p>
+
+        </div>
+
+        <div class="smart-actions">
+
+          <button class="btn-primary smart-btn" :disabled="recommendLoading" @click="startRecommend">
+
+            {{ recommendLoading ? '生成中…' : `智能推题 · ${recommendCount} 题` }}
+
+          </button>
+
+          <button class="btn-ghost" @click="$router.push('/practice/wrong-book')">错题本</button>
+
+          <button class="btn-ghost" @click="$router.push('/practice/mock-exam')">模考</button>
+
+          <button class="btn-ghost" @click="$router.push('/dashboard')">驾驶舱</button>
+
+        </div>
+
+      </div>
+
+
+
       <div class="practice-layout">
 
         <aside class="side-panel">
@@ -108,7 +140,13 @@
 
           <div v-if="moduleQuota" class="module-meta">
 
-            本模块题库 <strong>{{ moduleQuota.count }}</strong> / {{ moduleQuota.target }} 题
+            本模块共 <strong>{{ moduleQuota.count }}</strong> 道题
+
+            <span v-if="moduleQuota.count !== moduleQuota.target" class="quota-warn">
+
+              （规划 {{ moduleQuota.target }} 题，题库补齐中）
+
+            </span>
 
           </div>
 
@@ -134,7 +172,7 @@
 
             <button
 
-              class="btn-primary"
+              class="btn-primary module-start-btn"
 
               :disabled="!practiceUnlocked"
 
@@ -142,7 +180,7 @@
 
             >
 
-              {{ practiceUnlocked ? '开始练习' : '购课后解锁' }}
+              {{ practiceUnlocked ? `开始练习 · 全部 ${sessionSize} 题` : '购课后解锁' }}
 
             </button>
 
@@ -236,6 +274,12 @@ const activeModule = ref('')
 
 const activeModules = ref<string[]>([])
 
+const recommendLoading = ref(false)
+
+const recommendReason = ref('')
+
+const recommendCount = 10
+
 const practiceUnlocked = computed(() => accessInfo.value?.unlocked === true)
 
 const canStart = computed(() => Boolean(moduleQuota.value && moduleQuota.value.count > 0))
@@ -284,9 +328,23 @@ onMounted(async () => {
 
   if (cats.items.length) selectCategory(cats.items[0])
 
+  if (userStore.token) loadRecommendPreview()
+
 })
 
-onActivated(() => loadAccess())
+onActivated(() => {
+  loadAccess()
+  if (userStore.token && practiceUnlocked.value) loadRecommendPreview()
+})
+
+async function loadRecommendPreview() {
+  try {
+    const data = await practiceApi.recommend({ count: recommendCount, strategy: 'smart' })
+    recommendReason.value = data.reason
+  } catch {
+    recommendReason.value = ''
+  }
+}
 
 
 
@@ -360,17 +418,11 @@ async function confirmStart() {
 
 
 
-  const cat = categories.value.find((c) => c.id === activeCategory.value)
-
-  const catName = cat?.name ?? ''
-
-
-
   try {
 
     await ElMessageBox.confirm(
 
-      `即将开始「${activeModule.value}」练习，共 ${sessionSize.value} 题。\n答题时将进入专注模式，无法切换其他模块。确定开始吗？`,
+      `即将开始「${activeModule.value}」全部 ${sessionSize.value} 题。\n答题时将进入专注模式，完成后自动保存记录。`,
 
       '开始练习',
 
@@ -388,25 +440,113 @@ async function confirmStart() {
 
     )
 
+    const session = await practiceApi.startModule({
+
+      category: activeCategory.value,
+
+      module: activeModule.value,
+
+    })
+
+    if (session.total !== sessionSize.value) {
+
+      ElMessage.warning(`题量已更新为 ${session.total} 题`)
+
+    }
+
     router.push({
 
       path: '/practice/session',
 
       query: {
 
-        category: activeCategory.value,
+        sessionId: String(session.sessionId),
 
-        module: activeModule.value,
+        title: activeModule.value,
 
-        categoryName: catName,
+        mode: 'module',
 
       },
 
     })
 
-  } catch {
+  } catch (e: unknown) {
 
-    /* 用户取消 */
+    if (e !== 'cancel' && e !== 'close') {
+
+      ElMessage.error(e instanceof Error ? e.message : '启动失败')
+
+    }
+
+  }
+
+}
+
+
+
+async function startRecommend() {
+
+  if (!practiceUnlocked.value || !userStore.token) {
+
+    router.push('/login')
+
+    return
+
+  }
+
+  recommendLoading.value = true
+
+  try {
+
+    const data = await practiceApi.recommend({ count: recommendCount, strategy: 'smart' })
+
+    recommendReason.value = data.reason
+
+    if (!data.items.length) {
+
+      ElMessage.info('暂无推荐题目，请先完成一些练习')
+
+      return
+
+    }
+
+    await ElMessageBox.confirm(
+
+      `AI 已为你准备 ${data.total} 道题。\n${data.reason}`,
+
+      '智能推题',
+
+      { confirmButtonText: '开始答题', cancelButtonText: '取消', type: 'info' },
+
+    )
+
+    router.push({
+
+      path: '/practice/session',
+
+      query: {
+
+        mode: 'recommend',
+
+        count: String(recommendCount),
+
+        title: '智能推题',
+
+      },
+
+    })
+
+  } catch (e: unknown) {
+
+    if (e !== 'cancel' && e !== 'close') {
+
+      ElMessage.error(e instanceof Error ? e.message : '推题失败')
+
+    }
+
+  } finally {
+
+    recommendLoading.value = false
 
   }
 
@@ -530,6 +670,54 @@ async function confirmStart() {
 
 
 
+.smart-panel {
+
+  margin-bottom: 24px;
+
+  padding: 20px 24px;
+
+  background: linear-gradient(135deg, rgba(10,15,26,0.03) 0%, rgba(201,168,76,0.08) 100%);
+
+  border: 1px solid rgba(201,168,76,0.25);
+
+  border-radius: var(--radius-xl);
+
+}
+
+.smart-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+
+.smart-header h3 { font-family: var(--font-display); font-size: 16px; }
+
+.smart-reason { font-size: 13px; color: var(--color-text-muted); }
+
+.smart-note { font-size: 12px; color: var(--color-text-muted); margin-top: 4px; }
+
+.smart-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.smart-actions .btn-primary, .smart-actions .btn-ghost {
+
+  padding: 10px 18px;
+
+  border-radius: var(--radius-md);
+
+  cursor: pointer;
+
+  font-size: 14px;
+
+}
+
+.smart-actions .btn-ghost {
+
+  background: transparent;
+
+  border: 1px solid var(--color-border);
+
+  color: var(--color-text-secondary);
+
+}
+
+
+
 .practice-layout {
 
   display: grid;
@@ -625,6 +813,8 @@ async function confirmStart() {
 }
 
 .module-meta strong { color: var(--color-ink); }
+
+.quota-warn { color: var(--color-crimson); font-size: 12px; margin-left: 6px; }
 
 
 

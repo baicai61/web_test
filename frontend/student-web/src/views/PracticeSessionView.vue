@@ -6,7 +6,8 @@
         <span class="module-label">{{ moduleTitle }}</span>
         <span class="progress-text">{{ currentIndex + 1 }} / {{ questions.length }}</span>
       </div>
-      <span class="timer-hint">专注模式</span>
+      <span v-if="countdownText" class="timer-hint">{{ countdownText }}</span>
+      <span v-else class="timer-hint">专注模式</span>
     </header>
 
     <div class="progress-track">
@@ -20,11 +21,13 @@
 
       <div v-else-if="finished" class="result-panel">
         <div class="score-ring">{{ accuracy }}%</div>
-        <h2>本次练习完成</h2>
+        <h2>{{ resultTitle }}</h2>
         <p>答对 {{ correctCount }} / {{ questions.length }} 题</p>
+        <p v-if="savedHint" class="saved-hint">{{ savedHint }}</p>
         <div class="result-actions">
           <button class="btn-primary" @click="retry">再练一遍</button>
-          <button class="btn-ghost" @click="goBack">返回题库</button>
+          <button class="btn-ghost" @click="goBack">返回</button>
+          <button v-if="wrongCount > 0" class="btn-ghost" @click="goWrongBook">查看错题本</button>
         </div>
       </div>
 
@@ -74,7 +77,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { practiceApi } from '@/api/course'
@@ -82,8 +85,14 @@ import { practiceApi } from '@/api/course'
 const route = useRoute()
 const router = useRouter()
 
-const category = computed(() => String(route.query.category || ''))
-const moduleTitle = computed(() => String(route.query.module || '练习'))
+const mode = computed(() => String(route.query.mode || 'module'))
+const sessionId = computed(() => {
+  const v = route.query.sessionId
+  return v ? Number(v) : null
+})
+const moduleTitle = computed(() => String(route.query.title || route.query.module || '练习'))
+const durationMinutes = computed(() => Number(route.query.duration || 0))
+
 const loading = ref(true)
 const questions = ref<Array<{ id: number; module: string; stem: string }>>([])
 const detail = ref<{ stem: string; options: string[] } | null>(null)
@@ -95,15 +104,27 @@ const lastResult = ref<{ correct: boolean; explanation: string; answer?: number 
 const submitResults = ref<Array<{ questionId: number; correct: boolean; explanation: string; answer: number }>>([])
 const finished = ref(false)
 const inProgress = ref(false)
+const startTime = ref(Date.now())
+const remainingSeconds = ref(0)
+const timerHandle = ref<ReturnType<typeof setInterval> | null>(null)
+const savedHint = ref('')
 
 const currentQ = computed(() => questions.value[currentIndex.value])
 const correctCount = computed(() => submitResults.value.filter((r) => r.correct).length)
+const wrongCount = computed(() => submitResults.value.filter((r) => !r.correct).length)
 const accuracy = computed(() =>
   questions.value.length ? Math.round((correctCount.value / questions.value.length) * 100) : 0,
 )
 const progressPercent = computed(() =>
   questions.value.length ? Math.round(((currentIndex.value + (answered.value ? 1 : 0)) / questions.value.length) * 100) : 0,
 )
+const resultTitle = computed(() => (mode.value === 'mock_exam' ? '模考完成' : '本次练习完成'))
+const countdownText = computed(() => {
+  if (!durationMinutes.value || finished.value) return ''
+  const m = Math.floor(remainingSeconds.value / 60)
+  const s = remainingSeconds.value % 60
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+})
 
 function resetSessionState() {
   loading.value = true
@@ -117,14 +138,33 @@ function resetSessionState() {
   submitResults.value = []
   questions.value = []
   detail.value = null
+  savedHint.value = ''
+  startTime.value = Date.now()
+  stopTimer()
+}
+
+function stopTimer() {
+  if (timerHandle.value) {
+    clearInterval(timerHandle.value)
+    timerHandle.value = null
+  }
+}
+
+function startTimer() {
+  if (!durationMinutes.value) return
+  remainingSeconds.value = durationMinutes.value * 60
+  timerHandle.value = setInterval(() => {
+    remainingSeconds.value -= 1
+    if (remainingSeconds.value <= 0) {
+      stopTimer()
+      ElMessage.warning('考试时间到，自动交卷')
+      finishQuiz()
+    }
+  }, 1000)
 }
 
 async function initSession() {
   resetSessionState()
-  if (!category.value || !moduleTitle.value) {
-    router.replace('/practice')
-    return
-  }
   try {
     const access = await practiceApi.access()
     if (!access.unlocked) {
@@ -132,21 +172,34 @@ async function initSession() {
       router.replace('/practice')
       return
     }
-    const data = await practiceApi.questions({
-      category: category.value,
-      module: moduleTitle.value,
-    })
-    if (!data.items.length) {
-      ElMessage.error('该模块暂无题目')
+
+    if (sessionId.value) {
+      const data = await practiceApi.getSession(sessionId.value)
+      questions.value = data.items
+      if (mode.value === 'module' && data.total !== data.items.length) {
+        ElMessage.warning('题目加载不完整，请返回重试')
+      }
+    } else if (mode.value === 'recommend') {
+      const count = Number(route.query.count || 10)
+      const data = await practiceApi.recommend({ count, strategy: 'smart' })
+      questions.value = data.items
+    } else {
+      ElMessage.error('无效的练习入口，请从刷题页重新开始')
       router.replace('/practice')
       return
     }
-    questions.value = data.items
+
+    if (!questions.value.length) {
+      ElMessage.error('暂无题目')
+      router.replace('/practice')
+      return
+    }
+
     inProgress.value = true
+    startTimer()
     await loadDetail()
   } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : '加载失败'
-    ElMessage.error(msg)
+    ElMessage.error(e instanceof Error ? e.message : '加载失败')
     router.replace('/practice')
   } finally {
     loading.value = false
@@ -154,10 +207,12 @@ async function initSession() {
 }
 
 watch(
-  () => [route.query.category, route.query.module] as const,
+  () => [route.query.sessionId, route.query.mode, route.query.count] as const,
   () => initSession(),
   { immediate: true },
 )
+
+onUnmounted(stopTimer)
 
 async function loadDetail() {
   if (!currentQ.value) return
@@ -189,24 +244,50 @@ async function nextQuestion() {
 }
 
 async function finishQuiz() {
-  const res = await practiceApi.submit(answers.value)
-  submitResults.value = res.results as typeof submitResults.value
+  stopTimer()
+  const durationSeconds = Math.round((Date.now() - startTime.value) / 1000)
+
+  if (sessionId.value) {
+    await practiceApi.submit({}, {
+      sessionId: sessionId.value,
+      finish: true,
+      durationSeconds,
+      correct: correctCount.value,
+      total: questions.value.length,
+    })
+    savedHint.value = '练习记录已保存，错题已同步至错题本'
+  } else {
+    savedHint.value = '答题记录已保存至学习驾驶舱'
+  }
+
   finished.value = true
   inProgress.value = false
 }
 
 async function retry() {
+  if (sessionId.value) {
+    router.replace(route.fullPath)
+    return
+  }
   finished.value = false
   currentIndex.value = 0
   answers.value = {}
   submitResults.value = []
   inProgress.value = true
+  startTime.value = Date.now()
+  if (durationMinutes.value) startTimer()
   await loadDetail()
 }
 
 function goBack() {
   inProgress.value = false
-  router.push('/practice')
+  if (mode.value === 'mock_exam') router.push('/practice/mock-exam')
+  else if (mode.value === 'recommend') router.push('/practice')
+  else router.push('/practice')
+}
+
+function goWrongBook() {
+  router.push('/practice/wrong-book')
 }
 
 async function tryExit() {
@@ -215,7 +296,7 @@ async function tryExit() {
     return
   }
   try {
-    await ElMessageBox.confirm('确定退出练习吗？当前进度不会保存。', '退出练习', {
+    await ElMessageBox.confirm('确定退出吗？已完成题目的答题记录会保留。', '退出练习', {
       confirmButtonText: '退出',
       cancelButtonText: '继续答题',
       type: 'warning',
@@ -232,7 +313,7 @@ onBeforeRouteLeave(async (_to, _from, next) => {
     return
   }
   try {
-    await ElMessageBox.confirm('确定离开吗？当前练习进度不会保存。', '离开练习', {
+    await ElMessageBox.confirm('确定离开吗？已完成题目的答题记录会保留。', '离开练习', {
       confirmButtonText: '离开',
       cancelButtonText: '继续答题',
       type: 'warning',
@@ -246,11 +327,17 @@ onBeforeRouteLeave(async (_to, _from, next) => {
 
 watch(answered, async (v) => {
   if (!v || !currentQ.value) return
-  const res = await practiceApi.submit({
-    [String(currentQ.value.id)]: answers.value[String(currentQ.value.id)],
-  })
+  const res = await practiceApi.submit(
+    { [String(currentQ.value.id)]: answers.value[String(currentQ.value.id)] },
+    sessionId.value ? { sessionId: sessionId.value } : undefined,
+  )
   const r = (res.results as Array<{ questionId: number; correct: boolean; explanation: string; answer: number }>)[0]
-  if (r) lastResult.value = r
+  if (r) {
+    lastResult.value = r
+    const idx = submitResults.value.findIndex((x) => x.questionId === r.questionId)
+    if (idx >= 0) submitResults.value[idx] = r
+    else submitResults.value.push(r)
+  }
 })
 </script>
 
@@ -301,6 +388,8 @@ watch(answered, async (v) => {
   text-transform: uppercase;
   color: var(--color-gold);
   font-weight: 600;
+  min-width: 48px;
+  text-align: right;
 }
 
 .progress-track {
@@ -405,7 +494,8 @@ watch(answered, async (v) => {
 
 .result-panel { text-align: center; padding: 48px 32px; }
 .result-panel h2 { font-family: var(--font-display); margin-bottom: 8px; }
-.result-panel p { color: var(--color-text-secondary); margin-bottom: 28px; }
+.result-panel p { color: var(--color-text-secondary); margin-bottom: 12px; }
+.saved-hint { font-size: 13px; color: var(--color-gold-dark); margin-bottom: 20px !important; }
 
 .score-ring {
   width: 120px;

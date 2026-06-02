@@ -59,8 +59,10 @@ const profile = ref<{ phone?: string } | null>(null)
 const summary = ref<{ purchasedCourses: number; studyMinutes: number; completedVideos: number; streakDays: number } | null>(null)
 
 const links = [
+  { path: '/dashboard', icon: '📊', title: '学习驾驶舱', desc: '刷题与课程数据总览' },
   { path: '/my-courses', icon: '📖', title: '我的学习', desc: '继续已购课程' },
-  { path: '/practice', icon: '📝', title: '智能刷题', desc: '软件测试365题' },
+  { path: '/practice', icon: '📝', title: '智能刷题', desc: 'AI 推题 + 365 题库' },
+  { path: '/practice/wrong-book', icon: '📕', title: '错题本', desc: '复习错题巩固薄弱点' },
   { path: '/favorites', icon: '♡', title: '我的收藏', desc: '感兴趣的课程' },
   { path: '/orders', icon: '🧾', title: '订单记录', desc: '查看支付历史' },
 ]

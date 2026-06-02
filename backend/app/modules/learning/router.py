@@ -8,8 +8,46 @@ from app.modules.learning.models import UserVideoProgress
 from app.modules.learning.progress import course_progress_percent
 from app.modules.learning.schemas import ProgressUpdateRequest
 from app.modules.order.models import UserCourseAccess
+from app.modules.practice.access import has_practice_access
+from app.modules.practice.service import get_daily_answered_count, get_practice_stats, get_wrong_book_items
 
 router = APIRouter(prefix="/learning", tags=["学习进度"])
+
+
+@router.get("/dashboard")
+def learning_dashboard(user_id: int = Depends(get_current_user_id), db: Session = Depends(get_db)):
+    """学习驾驶舱：聚合视频学习 + 刷题数据。"""
+    accesses = db.query(UserCourseAccess).filter(UserCourseAccess.user_id == user_id).count()
+    progress_rows = db.query(UserVideoProgress).filter(UserVideoProgress.user_id == user_id).all()
+    completed_videos = sum(1 for r in progress_rows if r.completed)
+    study_minutes = sum(r.progress_seconds for r in progress_rows) // 60
+
+    practice_unlocked = has_practice_access(db, user_id)
+    practice = get_practice_stats(db, user_id) if practice_unlocked else None
+    wrong_count = len(get_wrong_book_items(db, user_id)) if practice_unlocked else 0
+    today_answered = get_daily_answered_count(db, user_id) if practice_unlocked else 0
+
+    suggested_action = "explore_courses"
+    if practice_unlocked and wrong_count > 0:
+        suggested_action = "review_wrong"
+    elif practice_unlocked and today_answered < 10:
+        suggested_action = "daily_practice"
+    elif practice_unlocked and practice and practice["accuracy"] < 70:
+        suggested_action = "mock_exam"
+
+    return ok({
+        "video": {
+            "purchasedCourses": accesses,
+            "completedVideos": completed_videos,
+            "studyMinutes": study_minutes,
+            "streakDays": min(7, completed_videos),
+        },
+        "practice": practice,
+        "practiceUnlocked": practice_unlocked,
+        "todayAnswered": today_answered,
+        "wrongCount": wrong_count,
+        "suggestedAction": suggested_action,
+    })
 
 
 @router.get("/summary")

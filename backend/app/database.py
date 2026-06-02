@@ -28,6 +28,7 @@ def init_db():
     from app.modules.trade import models as trade_models  # noqa: F401
     from app.modules.order import models as order_models  # noqa: F401
     from app.modules.learning import models as learning_models  # noqa: F401
+    from app.modules.practice import models as practice_models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
     _seed_data()

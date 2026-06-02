@@ -75,6 +75,23 @@ export const learningApi = {
     http.get<any, { purchasedCourses: number; completedVideos: number; studyMinutes: number; streakDays: number }>(
       '/learning/summary',
     ),
+  dashboard: () =>
+    http.get<any, {
+      video: { purchasedCourses: number; completedVideos: number; studyMinutes: number; streakDays: number }
+      practice: {
+        totalAnswered: number
+        totalCorrect: number
+        accuracy: number
+        wrongCount: number
+        sessionsCount: number
+        moduleStats: Array<{ module: string; category: string; answered: number; accuracy: number }>
+        recentSessions: Array<{ sessionId: number; title: string; mode: string; accuracy: number; totalQuestions: number; finishedAt: string }>
+      } | null
+      practiceUnlocked: boolean
+      todayAnswered: number
+      wrongCount: number
+      suggestedAction: string
+    }>('/learning/dashboard'),
   courseProgress: (courseId: number) =>
     http.get<any, { progressPercent: number; videos: Record<string, { progressSeconds: number; completed: boolean }> }>(
       `/learning/courses/${courseId}`,
@@ -116,12 +133,57 @@ export const practiceApi = {
       '/practice/questions',
       { params },
     ),
+  startModule: (payload: { category: string; module: string }) =>
+    http.post<any, {
+      sessionId: number
+      category: string
+      module: string
+      total: number
+      items: Array<{ id: number; module: string; stem: string }>
+    }>('/practice/modules/start', payload),
   detail: (id: number) =>
     http.get<any, { id: number; stem: string; options: string[]; module: string }>(`/practice/questions/${id}`),
-  submit: (answers: Record<string, number>) => http.post<any, { correct: number; total: number; accuracy: number; results: unknown[] }>(
-    '/practice/submit',
-    { answers },
-  ),
+  submit: (
+    answers: Record<string, number>,
+    opts?: { sessionId?: number; finish?: boolean; durationSeconds?: number; correct?: number; total?: number },
+  ) =>
+    http.post<any, { correct: number; total: number; accuracy: number; results: unknown[]; sessionId?: number }>(
+      '/practice/submit',
+      {
+        answers,
+        sessionId: opts?.sessionId,
+        finish: opts?.finish,
+        durationSeconds: opts?.durationSeconds,
+        correct: opts?.correct,
+        total: opts?.total,
+      },
+    ),
+  recommend: (params?: { count?: number; strategy?: string }) =>
+    http.get<any, { strategy: string; reason: string; total: number; items: Array<{ id: number; module: string; stem: string }> }>(
+      '/practice/recommend',
+      { params },
+    ),
+  wrongBook: () =>
+    http.get<any, { total: number; items: Array<{ questionId: number; module: string; stem: string; wrongCount: number; lastWrongAt: string }> }>(
+      '/practice/wrong-book',
+    ),
+  markWrongMastered: (questionId: number) =>
+    http.delete<any, { questionId: number; mastered: boolean }>(`/practice/wrong-book/${questionId}`),
+  startWrongBookSession: () =>
+    http.post<any, { sessionId: number; total: number; questionIds: number[] }>('/practice/wrong-book/session'),
+  stats: () => http.get<any, Record<string, unknown>>('/practice/stats'),
+  mockExams: () =>
+    http.get<any, { items: Array<{ id: string; title: string; description: string; durationMinutes: number; questionCount: number }> }>(
+      '/practice/mock-exams',
+    ),
+  startMockExam: (examId: string) =>
+    http.post<any, { sessionId: number; title: string; durationMinutes: number; total: number; items: Array<{ id: number; module: string; stem: string }> }>(
+      `/practice/mock-exams/${examId}/start`,
+    ),
+  getSession: (sessionId: number) =>
+    http.get<any, { sessionId: number; mode: string; title: string; durationMinutes?: number; total: number; items: Array<{ id: number; module: string; stem: string }> }>(
+      `/practice/sessions/${sessionId}`,
+    ),
 }
 
 export const tradeApi = {
