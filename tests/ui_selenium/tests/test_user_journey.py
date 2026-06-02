@@ -30,6 +30,7 @@ def test_login_and_view_my_courses(driver, base_url):
 
 
 def test_practice_flow(driver, base_url):
+    _login(driver, base_url)
     practice = PracticePage(driver, base_url)
     practice.open_practice()
     practice.select_first_category()

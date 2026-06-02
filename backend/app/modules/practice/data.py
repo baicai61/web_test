@@ -1,69 +1,7 @@
-"""公考刷题种子数据（对标粉笔/华图核心题型）。"""
+"""软件测试刷题 MVP 题库（365 题框架）。"""
 
-PRACTICE_CATEGORIES = [
-    {"id": "xingce", "name": "行测", "icon": "📊", "modules": ["言语理解", "数量关系", "判断推理", "资料分析", "常识判断"]},
-    {"id": "shenlun", "name": "申论", "icon": "✍️", "modules": ["归纳概括", "综合分析", "提出对策", "贯彻执行", "申发论述"]},
-    {"id": "mianshi", "name": "面试", "icon": "🎤", "modules": ["结构化", "无领导", "情景模拟"]},
-]
+from app.modules.practice.assembler import build_questions, framework_summary
+from app.modules.practice.catalog import MVP_TOTAL, PRACTICE_CATEGORIES
 
-QUESTIONS = [
-    {
-        "id": 1,
-        "category": "xingce",
-        "module": "言语理解",
-        "stem": "下列句子中，没有语病的一项是：",
-        "options": [
-            "通过这次学习，使我的思想认识有了很大提高。",
-            "能否坚持锻炼，是身体健康的重要保证。",
-            "他不仅学习成绩优秀，而且乐于助人。",
-            "由于天气原因，因此比赛延期举行。",
-        ],
-        "answer": 2,
-        "explanation": "A项缺主语；B项两面对一面；D项“由于”“因此”重复。",
-    },
-    {
-        "id": 2,
-        "category": "xingce",
-        "module": "数量关系",
-        "stem": "某工程由甲单独完成需12天，乙单独完成需18天。两人合作需要多少天？",
-        "options": ["6天", "7.2天", "8天", "9天"],
-        "answer": 1,
-        "explanation": "合作效率 1/12+1/18=5/36，天数 36/5=7.2 天。",
-    },
-    {
-        "id": 3,
-        "category": "xingce",
-        "module": "判断推理",
-        "stem": "所有公务员都要参加考试，小李是公务员，因此可以推出：",
-        "options": ["小李不要考试", "小李可能要考试", "小李一定要参加考试", "无法判断"],
-        "answer": 2,
-        "explanation": "全称肯定前提可推出个体必然结论。",
-    },
-    {
-        "id": 4,
-        "category": "xingce",
-        "module": "资料分析",
-        "stem": "2025年某市GDP为8000亿元，同比增长8%，则增长量约为：",
-        "options": ["560亿元", "592亿元", "640亿元", "720亿元"],
-        "answer": 1,
-        "explanation": "增长量=8000×8/(1+8%)≈592亿元。",
-    },
-    {
-        "id": 5,
-        "category": "shenlun",
-        "module": "归纳概括",
-        "stem": "申论归纳概括题的核心要求是：",
-        "options": ["文采飞扬", "主观发挥", "全面准确、条理清晰", "字数越少越好"],
-        "answer": 2,
-        "explanation": "归纳概括需忠于材料、要点全面、分条表述。",
-    },
-    {
-        "id": 6,
-        "category": "mianshi",
-        "module": "结构化",
-        "stem": "结构化面试中「综合分析类」题目主要考察：",
-        "options": ["动手能力", "思维深度与价值判断", "文笔", "记忆力"],
-        "answer": 1,
-        "explanation": "综合分析题考察考生能否辩证分析社会现象与政策。",
-    },
-]
+QUESTIONS = build_questions()
+PRACTICE_FRAMEWORK = framework_summary(QUESTIONS)

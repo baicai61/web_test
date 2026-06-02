@@ -1,15 +1,15 @@
 <template>
-  <div class="app-shell" :class="{ 'no-header': isLoginPage }">
-    <AppHeader v-if="!isLoginPage" />
-    <main class="main-content" :class="{ 'login-layout': isLoginPage }">
+  <div class="app-shell" :class="{ 'no-header': hideChrome, 'immersive': isImmersive }">
+    <AppHeader v-if="!hideChrome" />
+    <main class="main-content" :class="{ 'login-layout': isLoginPage, 'immersive-layout': isImmersive }">
       <router-view v-slot="{ Component }">
         <transition name="page" mode="out-in">
-          <component :is="Component" />
+          <component :is="Component" :key="route.fullPath" />
         </transition>
       </router-view>
     </main>
-    <AppFooter v-if="!isAuthPage" />
-    <AppMobileNav v-if="!isAuthPage" />
+    <AppFooter v-if="showSiteChrome" />
+    <AppMobileNav v-if="showSiteChrome" />
   </div>
 </template>
 
@@ -21,7 +21,10 @@ import AppFooter from '@/components/layout/AppFooter.vue'
 import AppMobileNav from '@/components/layout/AppMobileNav.vue'
 
 const route = useRoute()
-const isAuthPage = computed(() => route.path === '/login' || route.path === '/register')
+const isLoginPage = computed(() => route.path === '/login' || route.path === '/register')
+const isImmersive = computed(() => Boolean(route.meta.immersive))
+const hideChrome = computed(() => isLoginPage.value || isImmersive.value)
+const showSiteChrome = computed(() => !isLoginPage.value && !isImmersive.value)
 </script>
 
 <style scoped>
@@ -34,11 +37,15 @@ const isAuthPage = computed(() => route.path === '/login' || route.path === '/re
   flex: 1;
   padding-top: var(--header-height);
 }
-.login-layout {
+.login-layout,
+.immersive-layout {
   padding-top: 0;
 }
+.immersive-layout {
+  padding-bottom: 0;
+}
 @media (max-width: 960px) {
-  .main-content:not(.login-layout) {
+  .main-content:not(.login-layout):not(.immersive-layout) {
     padding-bottom: 72px;
   }
 }

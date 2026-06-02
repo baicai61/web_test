@@ -7,7 +7,8 @@ class PracticePage(BasePage):
     TITLE = (By.CSS_SELECTOR, "h2.title")
     CAT_ITEM = (By.CSS_SELECTOR, ".cat-item")
     START_BTN = (By.CSS_SELECTOR, ".quiz-start .btn-primary")
-    STEM = (By.CSS_SELECTOR, "h3.stem")
+    CONFIRM_BTN = (By.CSS_SELECTOR, ".el-message-box__btns .el-button--primary")
+    STEM = (By.CSS_SELECTOR, "p.stem")
 
     def open_practice(self):
         self.open("/practice")
@@ -17,8 +18,9 @@ class PracticePage(BasePage):
         self.wait_clickable(self.CAT_ITEM).click()
 
     def start_quiz(self):
-        btn = self.wait_clickable(self.START_BTN)
-        btn.click()
+        self.wait_clickable(self.START_BTN).click()
+        confirm = self.wait_clickable(self.CONFIRM_BTN)
+        confirm.click()
         self.wait_visible(self.STEM)
 
     def wait_stem_visible(self):

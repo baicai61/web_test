@@ -9,6 +9,11 @@ const router = createRouter({
     { path: '/courses', component: () => import('@/views/CourseListView.vue') },
     { path: '/courses/:id', component: () => import('@/views/CourseDetailView.vue') },
     { path: '/practice', component: () => import('@/views/PracticeView.vue') },
+    {
+      path: '/practice/session',
+      component: () => import('@/views/PracticeSessionView.vue'),
+      meta: { auth: true, immersive: true },
+    },
     { path: '/cart', component: () => import('@/views/CartView.vue'), meta: { auth: true } },
     { path: '/my-courses', component: () => import('@/views/MyCoursesView.vue'), meta: { auth: true } },
     { path: '/favorites', component: () => import('@/views/FavoritesView.vue'), meta: { auth: true } },

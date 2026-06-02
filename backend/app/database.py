@@ -32,6 +32,7 @@ def init_db():
     Base.metadata.create_all(bind=engine)
     _seed_data()
     _ensure_course_catalog()
+    _ensure_demo_practice_access()
 
 
 def _ensure_course_catalog():
@@ -69,6 +70,28 @@ def _ensure_course_catalog():
                         duration_seconds=duration,
                         sort_order=v_sort,
                     ))
+        db.commit()
+    finally:
+        db.close()
+
+
+def _ensure_demo_practice_access():
+    """演示账号 demo 默认开通一门课，便于体验刷题（购买任意课即解锁全部题库）。"""
+    from app.modules.course.models import Course
+    from app.modules.order.models import UserCourseAccess
+    from app.modules.user.models import User
+
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.username == "demo").first()
+        if not user:
+            return
+        if db.query(UserCourseAccess).filter(UserCourseAccess.user_id == user.id).first():
+            return
+        course = db.query(Course).order_by(Course.id).first()
+        if not course:
+            return
+        db.add(UserCourseAccess(user_id=user.id, course_id=course.id, order_id=None))
         db.commit()
     finally:
         db.close()

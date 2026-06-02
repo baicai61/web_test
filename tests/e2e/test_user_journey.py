@@ -30,12 +30,15 @@ def test_login_and_view_my_courses(page, base_url):
 
 
 def test_practice_flow(page, base_url):
+    _login(page, base_url)
     page.goto(f"{base_url}/practice")
     page.wait_for_load_state("networkidle")
     start_btn = page.get_by_role("button", name="开始练习")
     start_btn.wait_for(state="visible", timeout=10000)
     start_btn.click()
-    page.locator("h3.stem").first.wait_for(state="visible", timeout=10000)
+    page.get_by_role("button", name="开始答题").click()
+    page.wait_for_url("**/practice/session**", timeout=10000)
+    page.locator("p.stem").first.wait_for(state="visible", timeout=10000)
 
 
 def test_add_to_cart_from_course(page, base_url):

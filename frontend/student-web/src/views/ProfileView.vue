@@ -60,7 +60,7 @@ const summary = ref<{ purchasedCourses: number; studyMinutes: number; completedV
 
 const links = [
   { path: '/my-courses', icon: '📖', title: '我的学习', desc: '继续已购课程' },
-  { path: '/practice', icon: '📝', title: '智能刷题', desc: '行测申论专项' },
+  { path: '/practice', icon: '📝', title: '智能刷题', desc: '软件测试365题' },
   { path: '/favorites', icon: '♡', title: '我的收藏', desc: '感兴趣的课程' },
   { path: '/orders', icon: '🧾', title: '订单记录', desc: '查看支付历史' },
 ]

@@ -56,7 +56,7 @@
       <div class="dash-card practice-promo" @click="$router.push('/practice')">
         <span class="promo-icon">📝</span>
         <h3>智能刷题</h3>
-        <p>行测 · 申论 · 面试专项，即时解析</p>
+        <p>软件测试 365 题 · 15 模块专项，即时解析</p>
         <span class="promo-cta">开始练习 →</span>
       </div>
     </section>

@@ -88,10 +88,29 @@ export const learningApi = {
 }
 
 export const practiceApi = {
+  access: () =>
+    http.get<any, { unlocked: boolean; purchasedCourseCount: number; requirement?: string }>(
+      '/practice/access',
+    ),
   categories: () =>
     http.get<any, { items: Array<{ id: string; name: string; icon: string; modules: string[] }> }>(
       '/practice/categories',
     ),
+  framework: () =>
+    http.get<
+      any,
+      {
+        total: number
+        targetTotal: number
+        categories: Array<{
+          id: string
+          name: string
+          target: number
+          count: number
+          modules: Array<{ name: string; target: number; count: number }>
+        }>
+      }
+    >('/practice/framework'),
   questions: (params?: { category?: string; module?: string; limit?: number }) =>
     http.get<any, { items: Array<{ id: number; module: string; stem: string }>; total: number }>(
       '/practice/questions',
